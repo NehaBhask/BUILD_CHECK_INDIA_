@@ -13,6 +13,9 @@ structure). The only additions are:
 
 from __future__ import annotations
 
+import os
+import shutil
+from importlib import import_module
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -30,6 +33,18 @@ FRONTEND_DIR = REPO_ROOT / "frontend"
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    is_prod = "production" in str(getattr(settings, "environment", "")).lower()
+
+    # A fresh serverless instance starts with an empty /tmp, so create the
+    # writable dirs up front instead of failing on the first request.
+    mis_db = os.getenv("MIS_DB_PATH")
+    for d in (getattr(settings, "upload_dir", None), os.path.dirname(mis_db) if mis_db else None):
+        if d:
+            try:
+                Path(d).mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                logger.warning("could not create %s: %s", d, exc)
+
     app = FastAPI(
         title=settings.app_name,
         description="Pre-submission advisory system for Indian municipal building regulations.",
@@ -47,11 +62,44 @@ def create_app() -> FastAPI:
     def health() -> dict:
         return {"status": "ok", "environment": settings.environment}
 
+    @app.get("/health/deep")
+    def health_deep() -> dict:
+        """Unlike /health, this actually exercises the native deps and the job store."""
+        checks: dict = {}
+        for mod in ("fitz", "cv2", "numpy", "shapely", "ezdxf", "pytesseract", "PIL"):
+            try:
+                import_module(mod)
+                checks[mod] = "ok"
+            except Exception as exc:  # noqa: BLE001
+                checks[mod] = f"FAIL: {exc}"
+        checks["tesseract_bin"] = shutil.which("tesseract") or "MISSING"
+        try:
+            from backend.app import job_store
+
+            job_store.save({
+                "id": "healthcheck", "status": "done", "created_at": "", "log": [],
+                "result": None, "error": None, "source_paths": {},
+            })
+            checks["job_store_roundtrip"] = "ok" if job_store.load("healthcheck") else "FAIL: saved but not readable"
+        except Exception as exc:  # noqa: BLE001
+            checks["job_store_roundtrip"] = f"FAIL: {exc}"
+        checks["ok"] = not any(str(v).startswith("FAIL") or v == "MISSING" for v in checks.values())
+        return checks
+
     from backend.app.routes.analyze import router as analyze_router
-    from backend.app.routes.regulations import router as regulations_router
 
     app.include_router(analyze_router)
-    app.include_router(regulations_router)
+
+    # Regulation upload/ingest needs faiss + sentence-transformers, which the
+    # hosted image (requirements-deploy.txt) deliberately does not install.
+    # Off by default in production; set ENABLE_REGULATION_ADMIN=true to force it on.
+    reg_admin = os.getenv("ENABLE_REGULATION_ADMIN", "false" if is_prod else "true").lower() in {"1", "true", "yes"}
+    if reg_admin:
+        from backend.app.routes.regulations import router as regulations_router
+
+        app.include_router(regulations_router)
+    else:
+        logger.info("regulation ingest routes disabled (production build without RAG dependencies)")
 
     # Additive extension layer: triage, interchange (JSON/IFC/BCF), MIS register, site twin.
     if settings.extensions_enabled:

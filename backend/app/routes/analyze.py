@@ -16,7 +16,9 @@ pipeline and poll for status.
 from __future__ import annotations
 
 import json
+import os
 import threading
+import time
 import traceback
 import uuid
 from datetime import datetime, timezone
@@ -62,6 +64,46 @@ EDITABLE_NUMERIC_FIELDS = {
 # deployment. Swap for Redis/DB if this ever needs multiple workers.
 _JOBS: dict[str, dict[str, Any]] = {}
 _JOBS_LOCK = threading.Lock()
+
+# --- hosted-demo guards ----------------------------------------------------
+# All of these are no-ops outside ENVIRONMENT=production, so local/dev behaviour
+# is unchanged.
+def _is_prod() -> bool:
+    return "production" in str(getattr(get_settings(), "environment", "")).lower()
+
+
+# Each analysis rasterizes PDFs / runs OpenCV; two at once in one 2 GB instance
+# is what gets the process OOM-killed (exit code 137). Excess requests wait up
+# to _QUEUE_WAIT_S, then get a clean 503 instead of killing the instance.
+_PIPELINE_SLOTS = threading.BoundedSemaphore(max(1, int(os.getenv("MAX_CONCURRENT_ANALYSES", "1"))))
+_QUEUE_WAIT_S = float(os.getenv("ANALYSIS_QUEUE_WAIT_S", "60"))
+_UPLOAD_TTL_S = int(os.getenv("UPLOAD_TTL_S", "3600"))
+
+
+def _apply_deploy_limits(
+    job_id: str, mode: Optional[str], vision: bool,
+    backend_choice: Optional[str], max_new_tokens: Optional[int],
+) -> tuple[Optional[str], bool, Optional[str], Optional[int]]:
+    """The hosted image (requirements-deploy.txt) has no torch/transformers, so
+    Vision/Fusion cannot run there. Coerce to CV mode and say so in the job log
+    (the report's `extraction_mode` will also read "cv")."""
+    if not _is_prod() or os.getenv("ALLOW_VISION_IN_PROD", "").lower() in {"1", "true", "yes"}:
+        return mode, vision, backend_choice, max_new_tokens
+    if bool(vision) or (mode or "").lower() in {"vision", "fusion"}:
+        _log(job_id, "Vision/fusion modes are not available on this hosted build; running CV mode instead.")
+    return "cv", False, None, None
+
+
+def _prune_old_uploads(upload_dir: Path) -> None:
+    """/tmp is small and per-instance; drop uploads older than _UPLOAD_TTL_S."""
+    cutoff = time.time() - _UPLOAD_TTL_S
+    try:
+        for f in upload_dir.iterdir():
+            if f.is_file() and f.stat().st_mtime < cutoff:
+                f.unlink(missing_ok=True)
+    except OSError:
+        logger.warning("upload prune failed", exc_info=True)
+
 
 
 def _new_job() -> str:
@@ -495,6 +537,9 @@ def _run_pipeline(
     try:
         _set_status(job_id, "running")
         settings = get_settings()
+        mode, vision, backend_choice, max_new_tokens = _apply_deploy_limits(
+            job_id, mode, vision, backend_choice, max_new_tokens,
+        )
 
         document_id = pdf_path.stem
         is_dxf = pdf_path.suffix.lower() == ".dxf"
@@ -576,6 +621,20 @@ def _run_pipeline(
         _set_status(job_id, "error")
 
 
+def _run_pipeline_limited(job_id: str, *args: Any, **kwargs: Any) -> None:
+    """`_run_pipeline`, but at most MAX_CONCURRENT_ANALYSES at a time per instance."""
+    if not _PIPELINE_SLOTS.acquire(timeout=_QUEUE_WAIT_S):
+        raise HTTPException(
+            status_code=503,
+            detail="Another analysis is still running on this server. Please retry in a minute.",
+            headers={"Retry-After": "30"},
+        )
+    try:
+        _run_pipeline(job_id, *args, **kwargs)
+    finally:
+        _PIPELINE_SLOTS.release()
+
+
 # --- routes --------------------------------------------------------------
 
 
@@ -647,7 +706,7 @@ def analyze_sample(payload: AnalyzeSampleRequest) -> dict[str, Any]:
     pdf_path, dxf_path = _resolve_pdf_dxf_pair(first_path, second_path)
 
     job_id = _new_job()
-    _run_pipeline(
+    _run_pipeline_limited(
             job_id,
             pdf_path,
             payload.municipality.upper(),
@@ -695,6 +754,8 @@ async def analyze_upload(
 
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
+    if _is_prod():
+        _prune_old_uploads(upload_dir)
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
 
     first_dest = await _save_upload(file, upload_dir, max_bytes)
@@ -706,7 +767,7 @@ async def analyze_upload(
 
     job_id = _new_job()
     await run_in_threadpool(
-        _run_pipeline,
+        _run_pipeline_limited,
             job_id,
             pdf_path,
             municipality.upper(),
@@ -956,4 +1017,8 @@ def get_job(job_id: str) -> dict[str, Any]:
         job = _JOBS.get(job_id)
         if job is None:
             raise HTTPException(status_code=404, detail="Job not found.")
-        return dict(job)
+        data = dict(job)
+        if _is_prod():  # don't leak stack traces / server paths to the browser
+            data.pop("traceback", None)
+            data.pop("source_paths", None)
+        return data
