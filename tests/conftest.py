@@ -60,3 +60,9 @@ def sample_normalized_plan() -> NormalizedPlan:
         coverage=make_value_field(58.3),
         far=make_value_field(1.75),
     )
+
+
+@pytest.fixture(autouse=True)
+def _isolated_mis_db(tmp_path, monkeypatch):
+    """The extension hooks write to the MIS/twin SQLite file; never let a test touch the real one."""
+    monkeypatch.setattr("backend.mis.db.default_path", lambda: tmp_path / "mis_test.db")

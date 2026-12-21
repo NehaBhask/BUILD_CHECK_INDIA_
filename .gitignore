@@ -190,3 +190,6 @@ IJCM_submission/
 !experiments/results/**
 !experiments/logs/
 !experiments/**/*.log
+
+# MIS / site-twin register (may contain site-level data)
+data/mis/

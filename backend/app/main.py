@@ -53,6 +53,23 @@ def create_app() -> FastAPI:
     app.include_router(analyze_router)
     app.include_router(regulations_router)
 
+    # Additive extension layer: triage, interchange (JSON/IFC/BCF), MIS register, site twin.
+    if settings.extensions_enabled:
+        try:
+            from backend.app.routes.extended import router as extended_router
+
+            app.include_router(extended_router)
+        except ImportError as exc:  # e.g. ifcopenshell/jsonschema not installed
+            logger.warning("extension endpoints disabled: missing dependency (%s). "
+                           "pip install -r requirements-interchange.txt", exc)
+
+    # Additive module: BDA court-order compliance register (own router, own SQLite file).
+    try:  # [run-copy patch] backend/court_orders is missing from the supplied zip
+        from backend.court_orders.router import router as court_orders_router
+        app.include_router(court_orders_router)
+    except ImportError:
+        logger.warning("court_orders package absent from zip; skipped")
+
     if FRONTEND_DIR.exists():
         app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 

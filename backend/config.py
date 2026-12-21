@@ -43,6 +43,18 @@ class Settings(BaseSettings):
     # --- Database ---
     database_url: str = Field(default="sqlite:///./buildcheck.db")
 
+    # --- Extension layer (decision support, interchange, MIS, site twin) ---
+    # Additive modules; none of them can change a compliance verdict. Set
+    # EXTENSIONS_ENABLED=false to run the API exactly as in the evaluated snapshot.
+    extensions_enabled: bool = Field(default=True)
+    mis_db_path: Path = Field(default=Path("data/mis/buildcheck_mis.db"))
+
+    # --- Geometric site twin as the DXF extractor (opt-in) ---
+    # When true, DXF uploads are read by backend/twin/geometry.py (polygon geometry on Auto-DCR layers). If the
+    # drawing unit cannot be resolved or no plot polygon exists, the request falls back to the existing
+    # DXFHybridExtractor. Default false: behaviour is unchanged until this has been checked on more plans.
+    geometric_twin_enabled: bool = Field(default=False)
+
     # --- OCR ---
     tesseract_cmd: str | None = Field(
         default=None,

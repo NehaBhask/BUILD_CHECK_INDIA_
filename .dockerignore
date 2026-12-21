@@ -1,0 +1,10 @@
+.env
+.git
+__pycache__
+*.pyc
+.pytest_cache
+data/uploads
+tests
+experiments/results
+triage_out
+cad_twin_out

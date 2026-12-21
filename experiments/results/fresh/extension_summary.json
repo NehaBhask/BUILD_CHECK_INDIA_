@@ -1,0 +1,30 @@
+{
+  "plans_variants": 16,
+  "verdicts_unchanged_everywhere": true,
+  "exchange_schema_errors": 0,
+  "ifc_round_trip": {
+    "exported": 200,
+    "preserved": 200
+  },
+  "by_variant": {
+    "dxf_hybrid": {
+      "checked": 190,
+      "needs_human": 189,
+      "Q1_AUTO_VERDICT": 1,
+      "Q2_CONFIRM_VERDICT": 1,
+      "Q3_LIGHT_REVIEW": 35,
+      "Q4_EXPERT_REVIEW": 153,
+      "near_threshold": 4
+    },
+    "pdf_hybrid": {
+      "checked": 152,
+      "needs_human": 141,
+      "Q1_AUTO_VERDICT": 11,
+      "Q2_CONFIRM_VERDICT": 28,
+      "Q3_LIGHT_REVIEW": 7,
+      "Q4_EXPERT_REVIEW": 106,
+      "near_threshold": 6
+    }
+  },
+  "policy": "risk-policy/0.1-proposed (clause consequence classes are unvalidated)"
+}

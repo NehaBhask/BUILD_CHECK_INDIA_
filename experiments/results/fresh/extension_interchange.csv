@@ -1,0 +1,17 @@
+variant,plan,schema_errors,fields_exported,fields_round_tripped
+pdf_hybrid,PLAN1,0,15,15
+pdf_hybrid,PLAN2,0,16,16
+pdf_hybrid,PLAN4,0,16,16
+pdf_hybrid,PLAN5,0,16,16
+pdf_hybrid,PLAN6,0,16,16
+pdf_hybrid,PLAN7,0,10,10
+pdf_hybrid,PLAN8,0,15,15
+pdf_hybrid,PLAN9,0,14,14
+dxf_hybrid,PLAN1,0,14,14
+dxf_hybrid,PLAN2,0,14,14
+dxf_hybrid,PLAN4,0,6,6
+dxf_hybrid,PLAN5,0,5,5
+dxf_hybrid,PLAN6,0,13,13
+dxf_hybrid,PLAN7,0,2,2
+dxf_hybrid,PLAN8,0,14,14
+dxf_hybrid,PLAN9,0,14,14

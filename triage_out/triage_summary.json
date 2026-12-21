@@ -1,0 +1,52 @@
+{
+  "files": 268,
+  "tiers": {
+    "C": 208,
+    "A": 6,
+    "S": 51,
+    "B": 3
+  },
+  "kinds": {
+    "plan_named_layers": 8,
+    "plan_unconventional": 186,
+    "dcr": 23,
+    "survey": 51
+  },
+  "status": {
+    "ok": 268
+  },
+  "declared_insunits": {
+    "in": 244,
+    "mm": 14,
+    "m": 8,
+    "unitless": 2
+  },
+  "resolved_units": {
+    "unresolved": 258,
+    "m": 9,
+    "in": 1
+  },
+  "units_confidence": {
+    "none": 258,
+    "high": 6,
+    "medium": 3,
+    "low": 1
+  },
+  "units_method": {
+    "ambiguous": 5,
+    "no_plot_polygon": 251,
+    "printed_area": 6,
+    "implausible": 2,
+    "plausibility_unique": 3,
+    "plausibility_declared_among_2": 1
+  },
+  "insunits_mismatch": 9,
+  "plot_found": 17,
+  "margins>=3": 8,
+  "road_width_printed": 7,
+  "coverage_printed": 7,
+  "far_printed": 12,
+  "height_est": 8,
+  "building_inside_plot": 8,
+  "building_outside_plot": 0
+}

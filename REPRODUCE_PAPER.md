@@ -102,3 +102,10 @@ The earlier partial repeat on 28 Sep matched 63 of 75 outcomes on six plans. So 
 ## Privacy
 
 The original permit drawings (`data/test_plans/`, and the drawing copies under `data/corpus/corrections/`) include applicant and engineer names and are not distributed. They are available from the authors on request, subject to the owners' permission. Without them, the extraction runs above cannot be repeated, but every saved output in `experiments/results/` can be re-scored and re-analysed. The legacy truth spreadsheet (`GROUND_TRUTH_2.xlsx`, named as a source in the truth files) is withheld for the same reason: it lists the plots' addresses.
+
+
+## Extension layer (added after the evaluated snapshot)
+
+The decision-support, interchange, MIS and site-twin modules (`docs/EXTENSIONS.md`) were added after commit
+`699fb74`. They do not change any number above. `experiments/extension_eval.py` checks this on the saved plans
+(`verdicts_unchanged_everywhere` in `experiments/results/fresh/extension_summary.json`).

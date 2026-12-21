@@ -1,0 +1,178 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://buildcheck.example/schemas/rule/1.0",
+ "title": "BUILDCheck runtime rule record",
+ "type": "array",
+ "items": {
+  "$ref": "#/$defs/rule"
+ },
+ "$defs": {
+  "condition": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "field",
+      "op"
+     ],
+     "properties": {
+      "field": {
+       "type": "string"
+      },
+      "op": {
+       "enum": [
+        "==",
+        "!=",
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "in",
+        "between"
+       ]
+      },
+      "value": {},
+      "unit": {
+       "type": "string"
+      },
+      "value_field": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "minProperties": 1,
+     "properties": {
+      "all": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/condition"
+       }
+      },
+      "any": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/condition"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "crosswalk": {
+   "type": "object",
+   "required": [
+    "code",
+    "clause",
+    "relation"
+   ],
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "clause": {
+     "type": "string"
+    },
+    "relation": {
+     "enum": [
+      "equivalent",
+      "stricter",
+      "more_lenient",
+      "partial",
+      "unreviewed"
+     ]
+    }
+   }
+  },
+  "rule": {
+   "type": "object",
+   "required": [
+    "rule_id",
+    "municipality",
+    "description",
+    "threshold",
+    "status",
+    "version"
+   ],
+   "properties": {
+    "rule_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "municipality": {
+     "type": "string",
+     "pattern": "^[A-Z0-9_]+$"
+    },
+    "description": {
+     "type": "string",
+     "minLength": 5
+    },
+    "target": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "applies_when": {
+     "type": "object"
+    },
+    "threshold": {
+     "type": "object"
+    },
+    "version": {
+     "type": "string"
+    },
+    "citation": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "source_document": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "source_clause": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "source_page": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "effective_date": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date"
+    },
+    "status": {
+     "enum": [
+      "ACTIVE",
+      "DRAFT",
+      "SUPERSEDED",
+      "RETIRED"
+     ]
+    },
+    "priority": {
+     "type": "integer"
+    },
+    "crosswalk": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/crosswalk"
+     },
+     "description": "Optional mapping of this rule to clauses of other codes (e.g. NBC 2016 Part 3). Not populated by default: entries must be added and reviewed by a domain expert."
+    }
+   }
+  }
+ }
+}

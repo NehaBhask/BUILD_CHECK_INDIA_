@@ -1,0 +1,17 @@
+variant,plan,checked,needs_human,Q1_AUTO_VERDICT,Q2_CONFIRM_VERDICT,Q3_LIGHT_REVIEW,Q4_EXPERT_REVIEW,verdicts_unchanged,near_threshold
+pdf_hybrid,PLAN1,18,16,2,4,0,12,True,0
+pdf_hybrid,PLAN2,18,16,2,4,0,12,True,0
+pdf_hybrid,PLAN4,21,19,2,6,1,12,True,1
+pdf_hybrid,PLAN5,18,16,2,4,0,12,True,1
+pdf_hybrid,PLAN6,18,16,2,4,0,12,True,0
+pdf_hybrid,PLAN7,20,20,0,0,4,16,True,0
+pdf_hybrid,PLAN8,18,17,1,1,0,16,True,1
+pdf_hybrid,PLAN9,21,21,0,5,2,14,True,3
+dxf_hybrid,PLAN1,21,21,0,0,2,19,True,2
+dxf_hybrid,PLAN2,21,21,0,0,3,18,True,1
+dxf_hybrid,PLAN4,20,20,0,0,4,16,True,0
+dxf_hybrid,PLAN5,19,19,0,0,4,15,True,0
+dxf_hybrid,PLAN6,20,20,0,0,4,16,True,0
+dxf_hybrid,PLAN7,47,47,0,0,12,35,True,0
+dxf_hybrid,PLAN8,21,20,1,1,2,17,True,1
+dxf_hybrid,PLAN9,21,21,0,0,4,17,True,0

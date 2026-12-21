@@ -8,6 +8,8 @@ Its central design rule: **uncertain evidence never becomes a PASS or a FAIL.** 
 
 This repository accompanies a research manuscript. To find which script and result file produced each number in the paper, see [`REPRODUCE_PAPER.md`](REPRODUCE_PAPER.md). Per-plan extraction results for each evidence source are in [`EXTRACTION_RESULTS.md`](EXTRACTION_RESULTS.md).
 
+**Extension layer.** Risk-quadrant triage, IFC/BCF/JSON interchange, a persistent MIS register and a versioned site twin are available as additive modules that never alter a verdict. See [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md). Dashboard: `frontend/dashboard.html`.
+
 ---
 
 ## Contents
@@ -318,3 +320,12 @@ The fixtures in `tests/fixtures/` build synthetic PDFs and DXFs, so most tests n
 - **Not every bye-law is encoded.** Only rules expressible over the 18 field paths above are checked. Anything else, such as structural, fire or parking detail, is outside scope.
 - **Ruleset accuracy.** The BBMP ruleset is a transcription and may contain errors. See `data/runtime_rules/BBMP/RULESET_AUDIT.md`. The PMC ruleset is a demo only.
 - **Production readiness.** Jobs are in memory and there is no authentication. The web app is a research prototype, not a production service.
+
+## Hosted demo (one link for anyone)
+
+The backend serves the web interface itself, so one container is the whole app.
+
+- **Render (free tier):** New > Web Service > connect this GitHub repo > Runtime: Docker > deploy. The link is `https://<name>.onrender.com`.
+- **Hugging Face Spaces:** New Space > SDK: Docker > push this repo. The link is `https://huggingface.co/spaces/<user>/<name>`.
+
+Public demo notes: there is no login, so anyone can upload; do not upload drawings you are not allowed to share. Uploaded files and the register are stored on the container disk and are lost when it restarts. The vision model and the Groq key are not needed (the demo runs with them off). Results are advisory and were validated on eight plans only.

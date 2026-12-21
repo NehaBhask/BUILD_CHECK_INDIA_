@@ -1,0 +1,2 @@
+ifcopenshell>=0.8      # IFC4 export (backend/interchange/ifc_export.py)
+jsonschema>=4.20       # rule / exchange schema validation (backend/standards)

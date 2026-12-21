@@ -1,0 +1,130 @@
+{
+ "$schema": "https://json-schema.org/draft-07/schema#",
+ "$id": "https://buildcheck.example/schemas/exchange/1.0",
+ "title": "BUILDCheck exchange document",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "job_id",
+  "generated_at",
+  "pipeline",
+  "fields",
+  "compliance"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": "buildcheck-exchange/1.0"
+  },
+  "job_id": {
+   "type": "string"
+  },
+  "twin": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "pipeline": {
+   "type": "object",
+   "required": [
+    "municipality"
+   ]
+  },
+  "fields": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "path",
+     "value",
+     "unit",
+     "confidence"
+    ],
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "value": {},
+     "unit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "confidence": {
+      "type": "object",
+      "required": [
+       "level"
+      ],
+      "properties": {
+       "level": {
+        "enum": [
+         "HIGH",
+         "MEDIUM",
+         "LOW",
+         "CONFLICTING",
+         "MISSING"
+        ]
+       },
+       "score": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "standard": {
+      "type": [
+       "object",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "compliance": {
+   "type": "object",
+   "required": [
+    "overall_status",
+    "rule_results"
+   ],
+   "properties": {
+    "overall_status": {
+     "type": "string"
+    },
+    "rule_results": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "rule_id",
+       "status"
+      ]
+     }
+    }
+   }
+  },
+  "triage": {
+   "type": [
+    "object",
+    "null"
+   ]
+  }
+ }
+}

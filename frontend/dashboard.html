@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BUILDCheck India: review dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+<div class="grid-backdrop" aria-hidden="true"></div>
+<header class="site-header">
+  <div class="brand"><div class="brand-text"><h1>BUILD<span class="accent">Check</span> India</h1></div></div>
+  <div class="header-right">
+    <a class="navlink" href="index.html">Check a plan</a>
+    <a class="navlink" href="/api/mis/export.csv">Download register (CSV)</a>
+  </div>
+</header>
+
+<main class="dash">
+  <section aria-labelledby="h-kpi">
+    <h2 id="h-kpi">Register summary</h2>
+    <p class="lede">Every analysis is recorded without the drawing file or its name. Figures cover rules that applied to a plan, not rules skipped as not applicable.</p>
+    <div class="kpis" id="kpis"></div>
+    <p class="empty" id="no-data" hidden>No submissions recorded yet. Analyse a plan, then reload this page.</p>
+  </section>
+
+  <section aria-labelledby="h-quad">
+    <h2 id="h-quad">Where people are needed</h2>
+    <p class="lede">Each checked rule is placed by how reliable its measurement was and how costly a wrong verdict would be. The verdict itself is never changed by this placement.</p>
+    <div class="matrix-wrap">
+      <div class="axis-y">Measurement reliability</div>
+      <div>
+        <div class="matrix" id="matrix"></div>
+        <div class="axis-x"><span>Lower decision risk</span><span>Higher decision risk</span></div>
+      </div>
+    </div>
+    <p class="scope-note" style="margin-top:12px">Risk classes for each clause are a proposed policy that a domain expert still has to confirm.</p>
+  </section>
+
+  <section aria-labelledby="h-conf">
+    <h2 id="h-conf">Confidence by plan field</h2>
+    <table class="d" id="conf"><thead><tr><th>Field</th><th>Spread across submissions</th></tr></thead><tbody></tbody></table>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section aria-labelledby="h-fail">
+    <h2 id="h-fail">Most frequently failed clauses</h2>
+    <table class="d" id="fails"><thead><tr><th>Clause</th><th>Field</th><th>Failures</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section aria-labelledby="h-twin">
+    <h2 id="h-twin">Site twins</h2>
+    <p class="lede">A twin is the saved state of one site: each extraction, reviewer edit or re-submitted drawing adds a version. It is an information record of the plan, with no live sensor feed.</p>
+    <div class="twin-cols">
+      <div class="twin-list" id="twins"></div>
+      <div id="twin-detail"><p class="empty">Choose a site on the left to see its history.</p></div>
+    </div>
+  </section>
+</main>
+<script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BDA Court-Order Compliance Register</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b2330;--mut:#5d6b7e;--line:#dfe3ea;--acc:#1f4e8c;--hi:#b42318;--med:#b54708;--low:#067647}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--ink:#e6eaf0;--mut:#98a4b5;--line:#2a3340;--acc:#6ea8f0;--hi:#f97066;--med:#fdb022;--low:#47cd89}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}h1{margin:0;font-size:19px}
+.notice{font-size:13px;color:var(--mut);margin-top:2px}
+nav{display:flex;gap:6px;padding:10px 20px;flex-wrap:wrap}nav button{padding:7px 14px}
+main{padding:0 20px 40px;max-width:1150px;margin:auto}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+.HIGH{color:var(--hi);border-color:var(--hi)}.MEDIUM{color:var(--med);border-color:var(--med)}.LOW{color:var(--low);border-color:var(--low)}
+blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--acc);background:var(--bg);font-size:14px}
+.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.warn{border-left:3px solid var(--med);padding:6px 10px;background:var(--bg);margin:6px 0;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{font-size:26px;font-weight:700}
+pre{white-space:pre-wrap;max-height:300px;overflow:auto;background:var(--bg);padding:8px;border-radius:6px;font-size:13px}
+a{color:var(--acc);cursor:pointer}
+</style></head><body>
+<header><h1>BDA Court-Order Compliance Register</h1>
+<div class="notice" id="notice">Decision-support only. Extracted directions are UNVERIFIED until the Legal Cell verifies them against the order. Not legal advice. Prototype with synthetic samples.</div></header>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e[x]=v;else if(v!==false&&v!==null&&v!==undefined)e.setAttribute(x,v===true?'':v)}for(const c of k.flat())e.append(c instanceof Node?c:document.createTextNode(c??''));return e};
+const API='/api/court-orders';let META={},ACTOR=localStorage.getItem('actor')||'';
+async function api(path,opt={}){opt.headers=Object.assign({'X-Actor':ACTOR||'anonymous'},opt.headers||{});const r=await fetch(API+path,opt);let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.detail)||r.statusText);return j}
+const app=document.getElementById('app'),nav=document.getElementById('nav');
+const tabs=[['dash','Dashboard'],['reg','Register'],['cal','Calendar & alerts'],['up','Upload order'],['aud','Audit trail']];
+function show(tab,arg){nav.replaceChildren(...tabs.map(([k,l])=>$('button',{class:k===tab?'on':'',onclick:()=>show(k)},l)),
+ $('span',{class:'mut'},' You: '),$('input',{value:ACTOR,placeholder:'your name (for audit trail)',onchange:e=>{ACTOR=e.target.value;localStorage.setItem('actor',ACTOR)}}));
+ app.replaceChildren($('p',{class:'mut'},'Loading…'));({dash,reg,cal,up,aud,order})[tab](arg).catch(e=>app.replaceChildren($('div',{class:'warn'},'Error: '+e.message)))}
+const band=b=>$('span',{class:'pill '+b},b);
+function dueText(d){const x=d.effective_due;if(x)return x+(d.effective_due_kind==='earliest'?' (earliest possible)':d.effective_due_kind==='extended'?' (extended)':'');return d.due.status.replaceAll('_',' ').toLowerCase()}
+async function dash(){const d=await api('/dashboard');
+ app.replaceChildren($('div',{class:'grid'},...[['Open obligations',d.open_obligations],['Overdue',d.overdue],['High risk',d.by_band.HIGH||0],['Medium',d.by_band.MEDIUM||0],['Unverified',d.unverified]].map(([l,v])=>$('div',{class:'card'},$('div',{class:'mut'},l),$('div',{class:'stat'},v)))),
+ $('div',{class:'card'},$('h3',{},'Needs attention first'),$('table',{},$('tr',{},...['Case','Direction','Due','Risk','Wing',''].map(h=>$('th',{},h))),
+  ...d.top.map(t=>$('tr',{},$('td',{},t.case_label||'—'),$('td',{},t.action_type.replaceAll('_',' '),$('div',{class:'mut'},t.quote.slice(0,110)+'…')),$('td',{},t.effective_due||'not computable'),$('td',{},band(t.risk.band),$('div',{class:'mut'},t.risk.reasons[0]||'')),$('td',{},t.wing||'Unassigned'),$('td',{},$('a',{onclick:()=>show('order',t.order_id)},'open'))))) ),
+ $('div',{class:'card'},$('h3',{},'By wing'),$('table',{},...Object.entries(d.by_wing).map(([w,c])=>$('tr',{},$('td',{},w),$('td',{},Object.entries(c).map(([b,n])=>b+': '+n).join('  ')))))))}
+async function reg(){const {orders}=await api('/orders');
+ app.replaceChildren($('div',{class:'card'},$('div',{class:'row'},$('h3',{style:'margin:0'},'Orders'),$('a',{href:API+'/export.csv'},'Download register (CSV)')),
+ orders.length?$('table',{},$('tr',{},...['Case','File','Order date','Directions','Unverified','Review',''].map(h=>$('th',{},h))),
+ ...orders.map(o=>$('tr',{},$('td',{},o.case_label||'(case not read)'),$('td',{},o.filename),$('td',{},o.order_date||'—'),$('td',{},o.n_dir),$('td',{},o.n_unverified),$('td',{},o.needs_manual_review?'check':''),$('td',{},$('a',{onclick:()=>show('order',o.id)},'open'))))):$('p',{class:'mut'},'No orders yet. Upload one.')))}
+async function up(){const f=$('input',{type:'file',accept:'application/pdf'}),msg=$('div',{});
+ app.replaceChildren($('div',{class:'card'},$('h3',{},'Upload a court order (PDF)'),$('p',{class:'mut'},`Max ${META.max_upload_mb||25} MB. Text and scanned PDFs are read (OCR language: ${META.ocr_langs||'eng'}). English orders are analysed; Kannada text is flagged for manual reading. Only the extracted text is stored, not the PDF file.`),
+ $('div',{class:'row'},f,$('button',{class:'pri',onclick:async()=>{if(!f.files[0])return;const fd=new FormData();fd.append('file',f.files[0]);msg.replaceChildren('Reading…');try{const r=await api('/orders',{method:'POST',body:fd});show('order',r.order_id)}catch(e){msg.replaceChildren($('div',{class:'warn'},e.message))}}},'Extract directions')),msg))}
+async function order(id){const o=await api('/orders/'+id);const m=o.meta;
+ const dateIn=(k,label)=>{const i=$('input',{type:'date',value:o[k]||''});return $('label',{},label+' ',i,' ',$('button',{onclick:async()=>{try{await api(`/orders/${id}/dates`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({[k]:i.value||null})});show('order',id)}catch(e){alert(e.message)}}},'Save'))};
+ app.replaceChildren($('p',{},$('a',{onclick:()=>show('reg')},'← Register')),
+ $('div',{class:'card'},$('h2',{style:'margin:0'},o.case_label||o.filename),$('div',{class:'mut'},[m.court,m.bench].filter(Boolean).join(' · ')),$('div',{class:'mut'},'Petitioner: '+(m.petitioner||'—')+' | Respondents: '+[].concat(m.respondents||[]).join('; ')),
+  ...o.review_reasons.map(r=>$('div',{class:'warn'},'Check: '+r)),
+  $('div',{class:'row'},dateIn('order_date','Order date'),dateIn('receipt_date','Date certified copy received by BDA')),
+  $('div',{class:'mut'},'Deadlines counted from "receipt of copy" cannot be computed until the receipt date is entered.')),
+ ...o.directions.map(d=>dirCard(d,o)),
+ !o.directions.length?$('div',{class:'warn'},'No directions were extracted. Read the order text below.'):'',
+ $('details',{class:'card'},$('summary',{},'Order text (as read)'),...o.pages.map(p=>$('div',{},$('div',{class:'mut'},'Page '+p.page+(p.ocr?' (OCR)':'')),$('pre',{},p.text)))))}
+function dirCard(d,o){const patch=async(b)=>{try{await api('/directions/'+d.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});show('order',o.id)}catch(e){alert(e.message)}};
+ const sel=(k,opts)=>$('select',{onchange:e=>patch({[k]:e.target.value})},...opts.map(v=>$('option',{value:v,selected:v===d[k]},v.replaceAll('_',' '))));
+ const txt=(k,ph)=>$('input',{value:d[k]||'',placeholder:ph,onchange:e=>patch({[k]:e.target.value||null})});
+ const dt=k=>$('input',{type:'date',value:d[k]||'',onchange:e=>patch({[k]:e.target.value||null})});
+ return $('div',{class:'card'},$('div',{class:'row'},$('b',{},'#'+d.seq+' '+d.action_type.replaceAll('_',' ')),band(d.risk.band),$('span',{class:'pill'},d.verification),$('span',{class:'mut'},'page '+d.page+' · '+d.source+' · confidence '+d.confidence)),
+ $('blockquote',{},d.quote),
+ $('div',{class:'mut'},'Obligor: '+d.obligor+(d.bda_action_required?' (BDA must act)':' (not a BDA obligation)')+' · Deadline: '+(d.deadline.text||'none stated')),
+ $('div',{},$('b',{},'Due: '),dueText(d),$('div',{class:'mut'},d.due.basis||'')),
+ $('div',{class:'mut'},'Risk: '+d.risk.reasons.join('; ')),
+ Object.keys(d.property_refs||{}).length?$('div',{class:'mut'},'Property: '+Object.entries(d.property_refs).map(([k,v])=>k+' '+v.join(', ')).join(' · ')):'',
+ $('div',{class:'row'},$('button',{class:'pri',onclick:()=>patch({verification:'VERIFIED'})},'Verify'),$('button',{onclick:()=>patch({verification:'REJECTED'})},'Reject (not a direction)'),$('label',{},'Status ',sel('compliance_status',META.compliance_status||[])),$('label',{},'Type ',sel('action_type',META.action_types||[]))),
+ $('div',{class:'row'},txt('assignee_wing','Wing / section'),txt('assignee_officer','Officer'),$('label',{},'Start date for limit ',dt('trigger_date')),$('label',{},'Court-extended date ',dt('extended_due_date'))),
+ $('div',{class:'row'},txt('notes','Notes')))}
+async function cal(){const c=await api('/calendar?days=90');
+ app.replaceChildren($('div',{class:'card'},$('h3',{},'Alerts'),c.alerts.length?$('table',{},...c.alerts.map(a=>$('tr',{},$('td',{},a.days_left<0?`overdue ${-a.days_left}d`:a.days_left===0?'due today':`in ${a.days_left}d`),$('td',{},a.case_label||'—'),$('td',{},a.action_type.replaceAll('_',' ')),$('td',{},band(a.band)),$('td',{},$('a',{onclick:()=>show('order',a.order_id)},'open'))))):$('p',{class:'mut'},'Nothing at an alert threshold today.')),
+ $('div',{class:'card'},$('h3',{},'Next 90 days'),$('div',{class:'mut'},c.note),$('table',{},...c.items.map(a=>$('tr',{},$('td',{},a.date,a.kind==='earliest'?' *':''),$('td',{},a.case_label||'—'),$('td',{},a.action_type.replaceAll('_',' ')),$('td',{},band(a.band)),$('td',{},a.wing||'Unassigned'))))))}
+async function aud(){const a=await api('/audit');
+ app.replaceChildren($('div',{class:'card'},$('h3',{},'Audit trail (newest first)'),$('table',{},$('tr',{},...['When (UTC)','Who','Action','Field','Old','New'].map(h=>$('th',{},h))),...a.audit.map(r=>$('tr',{},$('td',{},r.at),$('td',{},r.actor),$('td',{},r.action),$('td',{},r.field||''),$('td',{},r.old_value||''),$('td',{},r.new_value||''))))))}
+api('/meta').then(m=>{META=m;document.getElementById('notice').textContent=m.notice+' Prototype; synthetic samples only.'}).catch(()=>{}).finally(()=>show('dash'));
+</script></body></html>

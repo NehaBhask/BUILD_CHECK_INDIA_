@@ -265,9 +265,16 @@ def _finish_job(
             report["dxf_plan"] = dxf_plan.model_dump(mode="json")
             report["dxf_plan_summary"] = _plan_summary_dict(dxf_plan)
 
+    # Additive extension hooks (decision-support triage, MIS register, site twin).
+    # They annotate/record only and never alter report["compliance"].
+    from backend.app import hooks as _ext
+
+    _ext.enrich_report(report)
     with _JOBS_LOCK:
         _JOBS[job_id]["result"] = report
+        _created = _JOBS[job_id].get("created_at")
     _set_status(job_id, "done")
+    _ext.after_job(job_id, report, _created)
 
 
 def _build_dxf_plan(job_id: str, dxf_path: Path, settings: Any) -> tuple[Any, dict[str, Any]]:
@@ -287,6 +294,34 @@ def _build_dxf_plan(job_id: str, dxf_path: Path, settings: Any) -> tuple[Any, di
     plausible building/road polygon at all.
     """
     document_id = dxf_path.stem
+
+    # Opt-in geometric twin (settings.geometric_twin_enabled, default off). It either produces a plan or refuses;
+    # on refusal (no plot polygon, unit not resolvable) this falls through to the existing extractor unchanged.
+    if getattr(settings, "geometric_twin_enabled", False):
+        from backend.twin.runtime import GeometricTwinUnavailable, build_geometric_plan
+
+        _log(job_id, "Extraction mode: DXF via geometric twin (polygon geometry) -- existing extractor kept as fallback")
+        try:
+            plan, info = build_geometric_plan(str(dxf_path), plan_id=f"plan-{document_id}")
+            _log(
+                job_id,
+                f"Geometric twin built the plan (unit={info['unit']}, {info['units_method']}, "
+                f"confidence={info['units_confidence']}).",
+            )
+            return plan, {
+                "mode": "dxf_geometric_twin",
+                "note": (
+                    "Values were measured from DXF polygons (plot, proposed work, road) and cross-checked against "
+                    "the sheet's printed Auto-DCR margins. Fields the geometry cannot support are left missing, "
+                    "not guessed. Printed values come from the same drawing software, so agreement validates "
+                    "the extraction, not the drawing against the real site."
+                ),
+                "geometric_twin": info,
+                "measurement_count": 0,
+            }
+        except GeometricTwinUnavailable as exc:
+            _log(job_id, f"Geometric twin not used ({exc}); falling back to the existing DXF extractor.")
+
     _log(
         job_id,
         "Extraction mode: DXF (deterministic vector geometry"
@@ -860,6 +895,12 @@ def edit_plan(job_id: str, payload: EditPlanRequest) -> dict[str, Any]:
     with _JOBS_LOCK:
         _JOBS[job_id]["result"] = report
     _record_edit_as_corrections(job_id, plan, payload, before_snapshots)
+    from backend.app import hooks as _ext
+
+    _ext.enrich_report(report)
+    with _JOBS_LOCK:
+        _JOBS[job_id]["result"] = report
+    _ext.after_edit(job_id, report, payload.reviewer, list(payload.updates), payload.note)
     return report
 
 
