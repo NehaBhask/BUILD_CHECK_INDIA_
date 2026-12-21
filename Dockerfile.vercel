@@ -1,0 +1,10 @@
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements-deploy.txt .
+RUN pip install --no-cache-dir -r requirements-deploy.txt
+COPY . .
+# Uploads and the SQLite register go to /tmp: temporary, lost when the instance stops
+ENV EXTENSIONS_ENABLED=true ENVIRONMENT=production UPLOAD_DIR=/tmp/uploads MIS_DB_PATH=/tmp/buildcheck_mis.db MAX_UPLOAD_SIZE_MB=4
+# Vercel sends traffic to port 80 unless PORT is set
+CMD ["sh", "-c", "uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-80}"]
