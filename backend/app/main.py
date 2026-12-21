@@ -18,7 +18,7 @@ import shutil
 from importlib import import_module
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -91,15 +91,25 @@ def create_app() -> FastAPI:
     app.include_router(analyze_router)
 
     # Regulation upload/ingest needs faiss + sentence-transformers, which the
-    # hosted image (requirements-deploy.txt) deliberately does not install.
-    # Off by default in production; set ENABLE_REGULATION_ADMIN=true to force it on.
-    reg_admin = os.getenv("ENABLE_REGULATION_ADMIN", "false" if is_prod else "true").lower() in {"1", "true", "yes"}
-    if reg_admin:
-        from backend.app.routes.regulations import router as regulations_router
+    # hosted image (requirements-deploy.txt) does not install. In production the
+    # router stays mounted (the UI's "Currently indexed" library list reads from
+    # it) but anything that is not a read (POST/PUT/PATCH/DELETE) is refused.
+    # Set ENABLE_REGULATION_ADMIN=true to allow ingestion (needs the RAG deps).
+    from backend.app.routes.regulations import router as regulations_router
 
-        app.include_router(regulations_router)
-    else:
-        logger.info("regulation ingest routes disabled (production build without RAG dependencies)")
+    reg_admin = os.getenv("ENABLE_REGULATION_ADMIN", "false" if is_prod else "true").lower() in {"1", "true", "yes"}
+
+    def _read_only_regulations(request: Request) -> None:
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            raise HTTPException(
+                status_code=403,
+                detail="Regulation ingestion is disabled on the hosted demo.",
+            )
+
+    app.include_router(
+        regulations_router,
+        dependencies=[] if reg_admin else [Depends(_read_only_regulations)],
+    )
 
     # Additive extension layer: triage, interchange (JSON/IFC/BCF), MIS register, site twin.
     if settings.extensions_enabled:
