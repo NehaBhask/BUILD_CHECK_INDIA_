@@ -32,6 +32,7 @@ router = APIRouter(prefix="/api", tags=["extensions"])
 
 
 def _report(job_id: str) -> dict[str, Any]:
+    _analyze._refresh(job_id)
     with _analyze._JOBS_LOCK:
         job = _analyze._JOBS.get(job_id)
         if not job or job.get("status") != "done" or not job.get("result"):

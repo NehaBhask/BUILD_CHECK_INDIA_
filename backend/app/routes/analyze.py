@@ -26,6 +26,8 @@ from typing import Any, Optional
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, Response
 from pydantic import BaseModel
 
+from fastapi.concurrency import run_in_threadpool
+from backend.app import job_store
 from backend.config import get_settings
 from backend.compliance.engine import JsonFileRuleEngine
 from backend.schemas.enums import ConfidenceLevel
@@ -90,6 +92,21 @@ def _set_status(job_id: str, status: str) -> None:
     with _JOBS_LOCK:
         if job_id in _JOBS:
             _JOBS[job_id]["status"] = status
+
+
+def _persist(job_id: str) -> None:
+    with _JOBS_LOCK:
+        job = _JOBS.get(job_id)
+    if job:
+        job_store.save(job)
+
+
+def _refresh(job_id: str) -> None:
+    """Pull the latest copy, which another instance may have written."""
+    job = job_store.load(job_id)
+    if job:
+        with _JOBS_LOCK:
+            _JOBS[job_id] = job
 
 
 def _fmt(vf: Any) -> dict[str, Any]:
@@ -630,9 +647,7 @@ def analyze_sample(payload: AnalyzeSampleRequest) -> dict[str, Any]:
     pdf_path, dxf_path = _resolve_pdf_dxf_pair(first_path, second_path)
 
     job_id = _new_job()
-    thread = threading.Thread(
-        target=_run_pipeline,
-        args=(
+    _run_pipeline(
             job_id,
             pdf_path,
             payload.municipality.upper(),
@@ -641,12 +656,9 @@ def analyze_sample(payload: AnalyzeSampleRequest) -> dict[str, Any]:
             None,
             payload.top_k,
             payload.all_fields,
-            payload.mode,
-        ),
-        kwargs={"dxf_path": dxf_path},
-        daemon=True,
+            payload.mode, dxf_path=dxf_path,
     )
-    thread.start()
+    _persist(job_id)
     return {"job_id": job_id}
 
 
@@ -693,9 +705,8 @@ async def analyze_upload(
     pdf_path, dxf_path = _resolve_pdf_dxf_pair(first_dest, second_dest)
 
     job_id = _new_job()
-    thread = threading.Thread(
-        target=_run_pipeline,
-        args=(
+    await run_in_threadpool(
+        _run_pipeline,
             job_id,
             pdf_path,
             municipality.upper(),
@@ -704,12 +715,9 @@ async def analyze_upload(
             None,
             top_k,
             all_fields,
-            mode,
-        ),
-        kwargs={"dxf_path": dxf_path},
-        daemon=True,
+            mode, dxf_path=dxf_path,
     )
-    thread.start()
+    _persist(job_id)
     return {"job_id": job_id}
 
 
@@ -871,6 +879,7 @@ def _record_edit_as_corrections(
 
 @router.post("/jobs/{job_id}/edit")
 def edit_plan(job_id: str, payload: EditPlanRequest) -> dict[str, Any]:
+    _refresh(job_id)
     with _JOBS_LOCK:
         job = _JOBS.get(job_id)
         if not job or job.get("status") != "done" or not job.get("result"):
@@ -900,12 +909,14 @@ def edit_plan(job_id: str, payload: EditPlanRequest) -> dict[str, Any]:
     _ext.enrich_report(report)
     with _JOBS_LOCK:
         _JOBS[job_id]["result"] = report
+    _persist(job_id)
     _ext.after_edit(job_id, report, payload.reviewer, list(payload.updates), payload.note)
     return report
 
 
 @router.get("/jobs/{job_id}/report.pdf")
 def report_pdf(job_id: str):
+    _refresh(job_id)
     with _JOBS_LOCK:
         job = _JOBS.get(job_id)
         if not job or job.get("status") != "done" or not job.get("result"):
@@ -940,6 +951,7 @@ def report_pdf(job_id: str):
 
 @router.get("/jobs/{job_id}")
 def get_job(job_id: str) -> dict[str, Any]:
+    _refresh(job_id)
     with _JOBS_LOCK:
         job = _JOBS.get(job_id)
         if job is None:
